@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Fixed double-width characters (such as Japanese text) in tooltips, `Select` overlays and other layered widgets sometimes rendering as blank cells https://github.com/Textualize/textual/issues/5655
+
 ## [8.2.8] - 2026-06-30
 
 ### Fixed
