@@ -80,6 +80,29 @@ def index_to_cell_position(segments: Iterable[Segment], index: int) -> int:
     return segment_cell_start + cell_len(text[:index_within_segment])
 
 
+def splits_wide_character(segments: Iterable[Segment], cut: int) -> bool:
+    """Check if cutting segments at a cell position would split a double-width character.
+
+    Splitting a double-width character replaces it with two blank cells.
+
+    Args:
+        segments: Segments in a line.
+        cut: Cell position of the cut.
+
+    Returns:
+        `True` if the cut falls in the middle of a double-width character, otherwise `False`.
+    """
+    start = 0
+    for segment in segments:
+        end = start + segment.cell_length
+        if end > cut:
+            before, after = segment.split_cells(cut - start)
+            # A split double-width character becomes two spaces, which adds a character
+            return len(before.text) + len(after.text) > len(segment.text)
+        start = end
+    return False
+
+
 def line_crop(
     segments: list[Segment], start: int, end: int, total: int
 ) -> list[Segment]:
