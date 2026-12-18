@@ -157,3 +157,37 @@ async def test_overlay_over_several_hidden_edges():
         assert not chops_line[4] and not chops_line[6]
         output = update.render_segments(app.console)
         assert "月" in output and "間" in output
+
+
+async def test_refresh_widget_under_either_half_of_double_width_character():
+    """Refreshing the widget under either half of a double-width character keeps it whole.
+
+    Such as a hover style changing on a widget under a Tooltip.
+    """
+    app = OverlayWideCharactersApp()
+    async with app.run_test(size=(40, 5)) as pilot:
+        await pilot.pause()
+        compositor = app.screen._compositor
+        for widget_id in ("#left", "#right"):
+            compositor._dirty_regions.add(app.query_one(widget_id).region)
+            update = compositor.render_partial_update()
+            assert update is not None
+            assert "月" in update.render_segments(app.console), widget_id
+
+
+async def test_partial_update_ending_inside_double_width_character():
+    """A partial update that ends in the middle of a double-width character writes all of it."""
+
+    class WideTextApp(App):
+        def compose(self) -> ComposeResult:
+            yield Static(WIDE_TEXT)
+
+    app = WideTextApp()
+    async with app.run_test(size=(40, 5)) as pilot:
+        await pilot.pause()
+        compositor = app.screen._compositor
+        # Ends at x=4, between the two halves of "月"
+        compositor._dirty_regions.add(Region(0, 0, 4, 1))
+        update = compositor.render_partial_update()
+        assert update is not None
+        assert "4ヶ月" in update.render_segments(app.console)

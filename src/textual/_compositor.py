@@ -262,7 +262,12 @@ class ChopsUpdate(CompositorUpdate):
                     append(strip.render(console))
                     continue
 
-                strip = strip.crop(0, min(end, x2) - x)
+                if end > x2:
+                    # Crop to the span, without cutting a double-width character in half
+                    crop_end = x2 - x
+                    if strip.splits_wide_character(crop_end):
+                        crop_end += 1
+                    strip = strip.crop(0, crop_end)
                 append(move_to(x, y).segment.text)
                 append(strip.render(console))
 
