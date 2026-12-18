@@ -11,7 +11,7 @@ from functools import lru_cache
 from typing import Any, Iterable, Iterator, Sequence
 
 import rich.repr
-from rich.cells import cell_len, set_cell_size
+from rich.cells import cell_len, get_character_cell_size, set_cell_size
 from rich.color import ColorSystem
 from rich.console import Console, ConsoleOptions, RenderResult
 from rich.measure import Measurement
@@ -89,6 +89,7 @@ class Strip:
         "_offsets_cache",
         "_link_ids",
         "_cell_count",
+        "_wide_character_offsets",
     ]
 
     def __init__(
@@ -112,6 +113,7 @@ class Strip:
         self._render_cache: str | None = None
         self._link_ids: set[str] | None = None
         self._cell_count: int | None = None
+        self._wide_character_offsets: frozenset[int] | None = None
 
     def __rich_repr__(self) -> rich.repr.Result:
         try:
@@ -280,6 +282,35 @@ class Strip:
         if self._cell_length is None:
             self._cell_length = get_line_length(self._segments)
         return self._cell_length
+
+    @property
+    def wide_character_offsets(self) -> frozenset[int]:
+        """The cell offsets which fall in the middle of a double-width character.
+
+        Dividing or cropping the strip at one of these offsets would cut a double-width
+        character in half, which replaces it with blank cells.
+
+        Returns:
+            A frozenset of cell offsets (may be empty).
+        """
+        if self._wide_character_offsets is None:
+            offsets: set[int] = set()
+            position = 0
+            for segment in self._segments:
+                text, _style, control = segment
+                if control:
+                    continue
+                segment_end = position + segment.cell_length
+                if not text.isascii():
+                    for character in text:
+                        character_width = get_character_cell_size(character)
+                        if character_width == 2:
+                            offsets.add(position + 1)
+                        position += character_width
+                # Re-sync with the segment's measured length
+                position = segment_end
+            self._wide_character_offsets = frozenset(offsets)
+        return self._wide_character_offsets
 
     @classmethod
     def join(cls, strips: Iterable[Strip | None]) -> Strip:

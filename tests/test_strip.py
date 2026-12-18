@@ -205,3 +205,18 @@ def test_render_with_missing_style() -> None:
     """Test that render with segments that omit a style still work."""
     strip = Strip([Segment("Hello")])
     assert strip.render(Console()) == "Hello"
+
+
+@pytest.mark.parametrize(
+    "segments,offsets",
+    [
+        ([Segment("Hello")], set()),
+        ([Segment("─│╭╮")], set()),
+        ([Segment("4ヶ月")], {2, 4}),
+        ([Segment("ab"), Segment("月", Style(bold=True)), Segment("c")], {3}),
+        ([Segment("月"), Segment("\x1b[2J", None, [(1,)]), Segment("間")], {1, 3}),
+    ],
+)
+def test_wide_character_offsets(segments, offsets):
+    """Offsets which fall inside a double-width character."""
+    assert Strip(segments).wide_character_offsets == offsets
