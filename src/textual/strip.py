@@ -18,7 +18,11 @@ from rich.measure import Measurement
 from rich.segment import Segment
 from rich.style import Style, StyleType
 
-from textual._segment_tools import index_to_cell_position, line_pad
+from textual._segment_tools import (
+    index_to_cell_position,
+    line_pad,
+    splits_wide_character,
+)
 from textual.cache import FIFOCache
 from textual.color import Color
 from textual.css.types import AlignHorizontal, AlignVertical
@@ -89,6 +93,7 @@ class Strip:
         "_offsets_cache",
         "_link_ids",
         "_cell_count",
+        "_wide_split_cache",
     ]
 
     def __init__(
@@ -112,6 +117,7 @@ class Strip:
         self._render_cache: str | None = None
         self._link_ids: set[str] | None = None
         self._cell_count: int | None = None
+        self._wide_split_cache: dict[int, bool] | None = None
 
     def __rich_repr__(self) -> rich.repr.Result:
         try:
@@ -272,6 +278,24 @@ class Strip:
             The cell position of the character at `index`.
         """
         return index_to_cell_position(self._segments, index)
+
+    def splits_wide_character(self, cut: int) -> bool:
+        """Check if dividing the strip at a cell position would split a double-width character.
+
+        Splitting a double-width character replaces it with two blank cells.
+
+        Args:
+            cut: Cell position of the cut.
+
+        Returns:
+            `True` if the cut falls in the middle of a double-width character, otherwise `False`.
+        """
+        cache = self._wide_split_cache
+        if cache is None:
+            cache = self._wide_split_cache = {}
+        if (splits := cache.get(cut)) is None:
+            splits = cache[cut] = splits_wide_character(self._segments, cut)
+        return splits
 
     @property
     def cell_length(self) -> int:

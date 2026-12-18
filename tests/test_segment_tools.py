@@ -1,7 +1,14 @@
+import pytest
 from rich.segment import Segment
 from rich.style import Style
 
-from textual._segment_tools import align_lines, line_crop, line_pad, line_trim
+from textual._segment_tools import (
+    align_lines,
+    line_crop,
+    line_pad,
+    line_trim,
+    splits_wide_character,
+)
 from textual.geometry import Size
 
 
@@ -193,3 +200,22 @@ def test_align_lines_perfect_fit_horizontal_right():
         lines, Style(), size=Size(10, 1), horizontal="right", vertical="middle"
     )
     assert list(result) == [[Segment("  "), Segment("hello"), Segment("   ")]]
+
+
+@pytest.mark.parametrize(
+    "segments,cut,expected",
+    [
+        ([Segment("Hello")], 2, False),
+        ([Segment("─│╭╮")], 2, False),
+        ([Segment("4ヶ月")], 1, False),
+        ([Segment("4ヶ月")], 2, True),
+        ([Segment("4ヶ月")], 3, False),
+        ([Segment("4ヶ月")], 4, True),
+        ([Segment("ab"), Segment("月", Style(bold=True)), Segment("c")], 2, False),
+        ([Segment("ab"), Segment("月", Style(bold=True)), Segment("c")], 3, True),
+        ([Segment("月"), Segment("\x1b[2J", None, [(1,)]), Segment("間")], 3, True),
+        ([Segment("月")], 10, False),
+    ],
+)
+def test_splits_wide_character(segments, cut, expected):
+    assert splits_wide_character(segments, cut) is expected
