@@ -205,3 +205,14 @@ def test_render_with_missing_style() -> None:
     """Test that render with segments that omit a style still work."""
     strip = Strip([Segment("Hello")])
     assert strip.render(Console()) == "Hello"
+
+
+@pytest.mark.parametrize(
+    "cut,expected",
+    [(0, False), (1, False), (2, True), (3, False), (4, True), (5, False)],
+)
+def test_splits_wide_character(cut, expected):
+    strip = Strip([Segment("4ヶ月")])
+    assert strip.splits_wide_character(cut) is expected
+    # Second call is answered from the cache
+    assert strip.splits_wide_character(cut) is expected
